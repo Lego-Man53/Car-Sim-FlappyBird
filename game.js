@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { WIDTH: W, HEIGHT: H, LANES, create, steer, update } = window.RaceCore;
+  const { WIDTH: W, HEIGHT: H, LANES, create, steer, update, stageFor } = window.RaceCore;
   const $ = selector => document.querySelector(selector);
   const canvas = $('#game'), ctx = canvas.getContext('2d');
   const overlay = $('#overlay'), startBtn = $('#startBtn'), pauseBtn = $('#pauseBtn');
@@ -34,9 +34,15 @@
       oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
     } catch { /* Sound is optional. */ }
   }
+  const modeDescriptions = {
+    easy: 'Plenty of room to steer. Light traffic and a gentler speed increase.',
+    medium: 'Watch for trucks, roadworks and staggered traffic as the pace builds.',
+    hard: 'Heavy traffic, rapid lane changes and tight gaps. Stay alert.',
+  };
   function scores() {
     $('#score').textContent = String(state.score).padStart(2, '0');
     $('#best').textContent = String(best[state.mode]).padStart(2, '0');
+    $('#pace').textContent = `${state.mode.toUpperCase()} · STAGE ${stageFor(state)}`;
   }
   function syncUI() {
     const phase = state.phase;
@@ -44,11 +50,10 @@
     pauseBtn.disabled = phase === 'ready' || phase === 'over';
     pauseBtn.textContent = phase === 'paused' ? 'Resume ▷' : 'Pause Ⅱ';
     $('#leftBtn').disabled = $('#rightBtn').disabled = phase !== 'running';
-    $('#pace').textContent = state.mode.toUpperCase();
     if (phase === 'ready') {
       $('#overlayKicker').textContent = 'YOUR NIGHT STARTS HERE';
       $('#overlayTitle').innerHTML = 'Take the<br><em>night shift.</em>';
-      $('#overlayDescription').innerHTML = 'Three lanes. An open road.<br>How far can you go?';
+      $('#overlayDescription').textContent = modeDescriptions[state.mode];
       startBtn.textContent = 'Let’s drive ↗';
       $('#gameStatus').textContent = 'Ready when you are. Choose a pace and start driving.';
     } else if (phase === 'paused') {
@@ -147,6 +152,39 @@
     rect(-21,37,12,4,2,'#fd735e');rect(9,37,12,4,2,'#fd735e');ctx.shadowBlur=0;
     rect(-8,40,16,3,1,'#a8af9d');ctx.restore();
   }
+  function drawTruck(x, y, color) {
+    ctx.save(); ctx.translate(x, y);
+    rect(-32, -66, 64, 141, 9, '#00000050');
+    for (const side of [-1, 1]) {
+      rect(side*29-4, -51, 8, 22, 3, '#10191a');
+      rect(side*29-4, 33, 8, 25, 3, '#10191a');
+    }
+    rect(-28, -68, 56, 39, 9, color[0]);
+    rect(-23, -63, 46, 13, 4, '#8aa6aa');
+    rect(-23, -48, 46, 12, 4, color[1]);
+    rect(-22, -66, 10, 3, 1, '#f1f4cf');rect(12, -66, 10, 3, 1, '#f1f4cf');
+    rect(-29, -28, 58, 96, 5, '#69746f');
+    rect(-25, -24, 50, 88, 3, '#aeb8ad');
+    for (let stripe = -18; stripe < 58; stripe += 12) line(-22, stripe, 22, stripe, '#59676055');
+    line(-24, -24, -24, 63, '#e7e8d0', 2);
+    rect(-27, 58, 54, 10, 2, '#3f4e4d');
+    rect(-24, 62, 12, 4, 1, '#ff735e');rect(12, 62, 12, 4, 1, '#ff735e');
+    ctx.restore();
+  }
+  function drawBarrier(x, y) {
+    ctx.save(); ctx.translate(x, y);
+    rect(-43, -16, 86, 36, 5, '#00000050');
+    rect(-36, -20, 8, 40, 3, '#657270');rect(28, -20, 8, 40, 3, '#657270');
+    rect(-42, -15, 84, 30, 4, '#e7ad65');
+    ctx.save();ctx.beginPath();ctx.roundRect(-42,-15,84,30,4);ctx.clip();
+    for (let stripe = -58; stripe < 50; stripe += 24) line(stripe, 17, stripe+26, -17, '#303332', 12);
+    ctx.restore();
+    for (const side of [-1, 1]) {
+      ctx.shadowColor='#ffbd55';ctx.shadowBlur=reducedMotion?0:8;
+      rect(side*34-4,-19,8,8,3,'#ffda83');ctx.shadowBlur=0;
+    }
+    ctx.restore();
+  }
   const colors=[['#975b40','#d4916c'],['#435b78','#83a2b7'],['#85867c','#c6c8b9'],['#714c59','#bb8090']];
   function draw(dt) {
     const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -157,7 +195,12 @@
     drawRoad();
     // Parked preview traffic establishes the scene before the first run.
     if(state.phase==='ready'){drawCar(LANES[0],170,colors[0]);drawCar(LANES[2],-5,colors[2]);}
-    for(const obstacle of state.obstacles)drawCar(LANES[obstacle.lane],obstacle.y,colors[obstacle.color]);
+    for (const obstacle of state.obstacles) {
+      const x = LANES[obstacle.lane];
+      if (obstacle.kind === 'truck') drawTruck(x, obstacle.y, colors[obstacle.color]);
+      else if (obstacle.kind === 'barrier') drawBarrier(x, obstacle.y);
+      else drawCar(x, obstacle.y, colors[obstacle.color]);
+    }
     drawCar(state.x,state.y,['#6c8a45','#d0e997'],true,reducedMotion?0:Math.max(-.12,Math.min(.12,(LANES[state.lane]-state.x)*.003)));
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);rect(p.x,p.y,3,6,1,'#f4d782');}ctx.globalAlpha=1;
     ctx.restore();

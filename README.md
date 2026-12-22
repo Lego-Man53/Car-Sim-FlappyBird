@@ -8,7 +8,8 @@ A three-lane browser arcade game by Yusuf. Dodge traffic, find the open lane, an
 
 - Detailed cars with body shading, glass, headlights, brake lights, and steering tilt.
 - Night road with asphalt texture, roadside trees, streetlights, and crash sparks.
-- Easy, Medium, and Hard modes with separately saved personal bests.
+- Easy, Medium, and Hard modes with distinct traffic formations, progressive speeds, and separately saved personal bests.
+- Cars, long trucks, roadwork barriers, staggered traffic, and rapid cross-lane changes.
 - Frame-rate-independent physics and collision detection based on the visible car position.
 - Keyboard, touch buttons, tap steering, and swipe controls.
 - Explicit start screen, pause/resume, and automatic pause when leaving the page.
@@ -26,7 +27,11 @@ A three-lane browser arcade game by Yusuf. Dodge traffic, find the open lane, an
 | Up | Start / retry |
 | Touch arrows, tap road halves, or swipe | Steer |
 
-Choose a difficulty to reset to the start screen. Each cleared traffic wave earns one point. Speed increases gradually. Every wave has an open lane.
+Choose a difficulty to reset to the start screen. Each cleared traffic wave earns one point, including waves with staggered vehicles. Speed increases with score up to each mode’s cap, and the stage advances every eight points. Every wave has an open lane.
+
+- Easy starts with single vehicles, wider gaps, and a gentler pace.
+- Medium introduces staggered traffic, trucks, and roadworks with shorter gaps.
+- Hard uses dense traffic and switchbacks that can require crossing both lanes in quick succession.
 
 ## Run locally
 
@@ -34,7 +39,7 @@ Serve this folder with any static server, for example `python3 -m http.server 80
 
 ## Validate
 
-Run `node --test tests/game-core.test.cjs` (Node 18+). The tests cover lane bounds, actual-position collisions, scoring, pause, open lanes, cleanup, and frame-rate consistency.
+Run `node --test tests/game-core.test.cjs` (Node 18+). The tests cover lane bounds, actual-position collisions, scoring, pause, open lanes, difficulty progression, safe traffic transitions, obstacle dimensions, cleanup, and frame-rate consistency.
 
 `game-core.js` contains the simulation; `game.js` handles rendering, input, sound, and safe best-score storage. Storage failure does not prevent gameplay.
 
